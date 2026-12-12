@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://t1-zys.github.io/agent-ai-shop/sitemap.xml
