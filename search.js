@@ -172,6 +172,7 @@ async function highlightTarget(){
   if(!query||isGuideLibrary())return;
   const target=document.getElementById(location.hash.slice(1))||document.querySelector('.article-head');
   if(!target)return;
+  if(target.matches('details'))target.open=true;
   try{
     const documents=await loadIndex();
     if(current!==highlightRevision)return;
@@ -185,10 +186,19 @@ async function highlightTarget(){
     const terms=[...new Set(relevant.flatMap(match=>match.terms))];
     if(!terms.length)return;
     target.classList.add('search-target');
-    const walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.parentElement.closest('script,style,mark,button')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+    const walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.parentElement.closest('script,style,mark,button,select,output')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
     const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
     nodes.forEach(node=>node.replaceWith(marked(node.textContent,terms)));
     target.setAttribute('tabindex','-1');target.focus({preventScroll:true});
+    const hit=target.querySelector('tbody mark[data-search-hit]');
+    if(hit){
+      const block=hit.closest('.guide-data');
+      if(hit.closest('tr').hidden){
+        const choices=block.querySelectorAll('[data-group]');
+        choices[block.hasAttribute('data-period')?1:0]?.click();
+      }
+      hit.scrollIntoView({block:'center',inline:'center'});
+    }
   }catch{}
 }
 const query=new URLSearchParams(location.search).get('q');

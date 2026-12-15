@@ -52,3 +52,84 @@
     updateChecks();
   }
 })();
+
+for (const button of document.querySelectorAll('[data-copy-prev]')) {
+  const label=button.textContent;
+  button.addEventListener('click',async()=>{
+    const element=button.previousElementSibling;
+    try {
+      await navigator.clipboard.writeText(element.textContent);
+      button.textContent='已复制';
+    } catch {
+      const range=document.createRange();
+      range.selectNodeContents(element);
+      const selection=window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent='已选中，请手动复制';
+    }
+    setTimeout(()=>button.textContent=label,2200);
+  });
+}
+for (const form of document.querySelectorAll('.guide-quiz')) {
+  const advice=[
+    ['共享网络请核对运营方与日志保留范围。','机房地址请核对地区与组织网络授权。','家庭网络仍需确认地区和服务资格。'],
+    ['检查 DNS、WebRTC 和 IPv6。','检查断线时的路由与恢复行为。','网络切换后重新检查。'],
+    ['确认付款人、退款渠道，切勿交出登录信息。','核对发卡行、币种和账单地址。','保存 Apple 收据，确认绑定账号。'],
+    ['区分个人与组织会话，核对每笔订阅归属。','确认账号恢复方式可用。'],
+    ['确认能长期接收验证码和复核通知。','检查邮箱恢复选项。'],
+    ['对比终端与浏览器网络路径。','更新客户端后重新验证。']
+  ];
+  const weights=[[35,20,5],[20,10,0],[20,15,3],[18,0],[10,0],[5,0]];
+  function refresh(){
+    let total=0;
+    for (const [i,select] of [...form.querySelectorAll('select')].entries()) {
+      if(select.value!=='') total+=weights[i][select.value];
+    }
+    const score=Math.min(98,Math.max(5,total));
+    const notes=Array.from(form.querySelectorAll('select'),(el,i)=>el.value===''?'':el.labels[0].firstChild.textContent+' · '+advice[i][el.value]).filter(Boolean);
+    if(notes.length===weights.length) notes[0]='第三方自评分 '+score+' · '+(score>=65?'高档':score>=35?'中档':'低档')+'（非概率）\n'+notes[0];
+    form.querySelector('output').textContent=['已选 '+notes.length+' / '+advice.length+' 项',...notes].join('\n');
+  }
+  form.addEventListener('change',refresh);
+  form.addEventListener('reset',()=>queueMicrotask(refresh));
+}
+
+const outlineLinks=[...document.querySelectorAll('.page-outline a')];
+if (outlineLinks.length) {
+  const targets=outlineLinks.map(link=>document.getElementById(link.hash.slice(1)));
+  let active;
+  const updateOutline=()=>{
+    const next=outlineLinks[Math.max(0,targets.findLastIndex(el=>el.getBoundingClientRect().top<=135))];
+    if(next===active)return;
+    active?.removeAttribute('aria-current');
+    active=next;
+    active.setAttribute('aria-current','location');
+  };
+  window.addEventListener('scroll',updateOutline,{passive:true});
+  updateOutline();
+}
+
+for(const block of document.querySelectorAll('.guide-data')){
+  const options=block.querySelectorAll('[data-group]');
+  const rows=block.querySelectorAll('tbody tr');
+  const select=button=>{
+    options.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    const group=button.dataset.group;
+    rows.forEach(row=>{
+      row.hidden=block.hasAttribute('data-period')
+        ? !group && row.dataset.rowGroup!=='近 7 天'
+        : Boolean(group && row.dataset.rowGroup!==group);
+    });
+  };
+  options.forEach(item=>item.addEventListener('click',()=>select(item)));
+  if(options.length) select(options[0]);
+  const output=block.querySelector('output');
+  if(output){
+    const update=()=>{
+      output.textContent=`已核对 ${block.querySelectorAll('input:checked').length} / ${rows.length} 项`;
+    };
+    block.addEventListener('change',update);
+    update();
+  }
+}
