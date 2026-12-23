@@ -100,7 +100,7 @@ if (outlineLinks.length) {
   const targets=outlineLinks.map(link=>document.getElementById(link.hash.slice(1)));
   let active;
   const updateOutline=()=>{
-    const next=outlineLinks[Math.max(0,targets.findLastIndex(el=>el.getBoundingClientRect().top<=135))];
+    const next=outlineLinks[Math.max(0,targets.findLastIndex(el=>!el.hidden && el.getBoundingClientRect().top<=135))];
     if(next===active)return;
     active?.removeAttribute('aria-current');
     active=next;
@@ -119,11 +119,30 @@ for(const block of document.querySelectorAll('.guide-data')){
     rows.forEach(row=>{
       row.hidden=block.hasAttribute('data-period')
         ? !group && row.dataset.rowGroup!=='近 7 天'
-        : Boolean(group && row.dataset.rowGroup!==group);
+        : Boolean(group && !row.dataset.rowGroup.split('|').includes(group));
+      if(row.dataset.detail){
+        const section=document.getElementById(row.dataset.detail).closest('section');
+        section.hidden=row.hidden;
+        document.querySelectorAll(`.page-outline a[href="#${section.id}"],.toc-list a[href="#${section.id}"]`)
+          .forEach(link=>link.hidden=row.hidden);
+      }
     });
   };
   options.forEach(item=>item.addEventListener('click',()=>select(item)));
   if(options.length) select(options[0]);
+  if(block.querySelector('[data-detail]')){
+    const reveal=id=>{
+      const section=document.getElementById(id)?.closest('section');
+      if(!section?.hidden)return;
+      select(options[0]);
+      section.scrollIntoView({block:'start'});
+    };
+    window.addEventListener('hashchange',()=>reveal(location.hash.slice(1)));
+    document.addEventListener('click',event=>{
+      const link=event.target.closest('a[href^="#"]');
+      if(link)reveal(link.hash.slice(1));
+    });
+  }
   const output=block.querySelector('output');
   if(output){
     const update=()=>{
@@ -132,4 +151,22 @@ for(const block of document.querySelectorAll('.guide-data')){
     block.addEventListener('change',update);
     update();
   }
+}
+
+for(const calendar of document.querySelectorAll('.count-calendar')){
+  const days=[...calendar.querySelectorAll('[data-day]')];
+  const choose=button=>{
+    days.forEach(day=>day.setAttribute('aria-pressed',String(day===button)));
+    const index=days.indexOf(button);
+    const count=Number(button.querySelector('b').textContent);
+    const change=index?count-Number(days[index-1].querySelector('b').textContent):0;
+    const comparison=!index?'观察期首日':change===0?'与前一天持平':
+      '比前一天'+(change>0?'多':'少')+Math.abs(change)+' 个';
+    const cutoff=index===days.length-1?'（截至北京时间 23:36）':'';
+    calendar.querySelector('output').textContent=button.dataset.day+' · '+count+' 个，'+comparison+cutoff;
+  };
+  days.forEach(day=>day.addEventListener('click',()=>choose(day)));
+  const query=new URLSearchParams(location.search).get('q')?.trim();
+  const match=days.find(day=>day.dataset.day===query);
+  if(match)choose(match);
 }

@@ -54,3 +54,18 @@
 #diagnostic h2{margin:10px 0 16px}
 #diagnostic p{line-height:1.8;margin-bottom:15px}
 @media(max-width:760px){.record-links{grid-template-columns:1fr}}
+
+.page-outline a[hidden],.toc-list a[hidden],.article-body section[hidden]{display:none}
+.count-calendar{margin:22px 0;padding:20px;border:1px solid #e3e6ea;border-radius:18px;font-variant-numeric:tabular-nums}
+.count-calendar figcaption{font-size:17px;font-weight:600}
+.count-calendar output{display:block;font-size:14px;margin-top:15px;color:#444850}
+.count-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.count-grid span{font-size:12px;color:#686873;padding:18px 0 4px}
+.count-grid button{border:0;background:#f3f6fb;color:#214163;border-radius:9px;padding:10px 0;cursor:pointer}
+.count-grid button[data-level="1"]{background:#e1edff}
+.count-grid button[data-level="2"]{background:#b0d3ff;color:#102c53}
+.count-grid button[data-level="3"]{background:#0865c3;color:white}
+.count-grid button[aria-pressed=true],.count-grid button:focus-visible{outline:2px solid #173e75;outline-offset:1px}
+.count-grid time,.count-grid b{display:block;font-size:12px;line-height:1.45}
+.count-grid b{font-size:19px;font-weight:600}
+@media(max-width:560px){.count-calendar{padding:14px 9px}.count-grid{gap:4px}.count-grid time{font-size:10px}.count-grid b{font-size:16px}.count-grid button{border-radius:6px;padding:6px 0}}
